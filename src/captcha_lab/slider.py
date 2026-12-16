@@ -43,24 +43,47 @@ def _edges(gray: np.ndarray) -> np.ndarray:
     return np.hypot(gx, gy)
 
 
+def _to_rgb(image: ImageLike) -> np.ndarray:
+    if isinstance(image, np.ndarray):
+        arr = image.astype(np.float64)
+        if arr.ndim == 2:
+            return np.stack([arr] * 3, axis=2)
+        return arr[..., :3]
+    if isinstance(image, (str, Path)):
+        image = Image.open(image)
+    return np.asarray(image.convert("RGB"), dtype=np.float64)
+
+
 def _ncc_map(background: np.ndarray, piece: np.ndarray) -> np.ndarray:
-    """Normalised cross-correlation of ``piece`` at every valid position."""
-    bh, bw = background.shape
-    ph, pw = piece.shape
+    """Normalised cross-correlation of ``piece`` at every valid position.
+
+    Accepts HxW (grayscale/edges) or HxWx3 (colour). Colour matters: two
+    icons can share the same luminance while differing in hue, and a
+    grayscale-only match then ties at score 1.0 on the wrong icon.
+    """
+    if background.ndim == 2:
+        background = background[:, :, None]
+    if piece.ndim == 2:
+        piece = piece[:, :, None]
+    bh, bw, channels = background.shape
+    ph, pw, _ = piece.shape
     if ph > bh or pw > bw:
         raise ValueError("piece must not be larger than background")
-    piece_centered = piece - piece.mean()
+    piece_centered = piece - piece.mean(axis=(0, 1), keepdims=True)
     piece_norm = float(np.sqrt((piece_centered**2).sum()))
     if piece_norm == 0:
         raise ValueError("piece image is blank")
 
-    # Cross-correlation via FFT: correlate background with flipped piece.
+    # Cross-correlation via FFT per channel, summed: correlate background
+    # with the flipped, centred piece.
     shape = (bh + ph, bw + pw)
-    bg_fft = np.fft.rfft2(background, shape)
-    piece_fft = np.fft.rfft2(piece_centered[::-1, ::-1], shape)
-    corr = np.fft.irfft2(bg_fft * piece_fft, shape)
-    # Valid top-left positions live at [ph-1:bh, pw-1:bw] of the correlation.
-    corr = corr[ph - 1 : bh, pw - 1 : bw]
+    corr = np.zeros((bh - ph + 1, bw - pw + 1), dtype=np.float64)
+    for channel in range(channels):
+        bg_fft = np.fft.rfft2(background[:, :, channel], shape)
+        piece_fft = np.fft.rfft2(piece_centered[::-1, ::-1, channel], shape)
+        channel_corr = np.fft.irfft2(bg_fft * piece_fft, shape)
+        # Valid top-left positions live at [ph-1:bh, pw-1:bw].
+        corr += channel_corr[ph - 1 : bh, pw - 1 : bw]
 
     # Local sums / sums of squares via integral images for the denominator.
     def integral(a: np.ndarray) -> np.ndarray:
@@ -71,9 +94,11 @@ def _ncc_map(background: np.ndarray, piece: np.ndarray) -> np.ndarray:
         return ii[ph:, pw:] - ii[:-ph, pw:] - ii[ph:, :-pw] + ii[:-ph, :-pw]
 
     n = float(ph * pw)
-    local_sum = window_sums(background)
-    local_sq = window_sums(background**2)
-    local_var = np.maximum(local_sq - local_sum**2 / n, 0.0)
+    local_var = np.zeros_like(corr)
+    for channel in range(channels):
+        local_sum = window_sums(background[:, :, channel])
+        local_sq = window_sums(background[:, :, channel] ** 2)
+        local_var += np.maximum(local_sq - local_sum**2 / n, 0.0)
     denom = np.sqrt(local_var) * piece_norm
     with np.errstate(divide="ignore", invalid="ignore"):
         ncc = np.where(denom > 0, corr / np.maximum(denom, 1e-12), -1.0)
@@ -94,10 +119,12 @@ def locate_piece(
     band (slider pieces usually travel on one row).
     """
     started = time.perf_counter()
-    bg = _to_gray(background)
-    pc = _to_gray(piece)
     if use_edges:
-        bg, pc = _edges(bg), _edges(pc)
+        bg = _edges(_to_gray(background))
+        pc = _edges(_to_gray(piece))
+    else:
+        bg = _to_rgb(background)
+        pc = _to_rgb(piece)
     scores = _ncc_map(bg, pc)
     if y_range is not None:
         lo, hi = max(0, y_range[0]), min(scores.shape[0], y_range[1] + 1)
