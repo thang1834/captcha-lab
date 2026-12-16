@@ -115,3 +115,51 @@
   notes: General ASR; audio captcha is a transcription task plus digit/letter normalisation.
   last_checked: 2026-12-16
   local_benchmark: null
+
+- id: faster-whisper
+  task: [audio]
+  source: https://github.com/SYSTRAN/faster-whisper
+  kind: library-with-weights
+  runtime: CTranslate2, CPU int8
+  license_code: MIT
+  license_weights: per Whisper checkpoint
+  claimed_accuracy: null
+  notes: ASR engine behind src/captcha_lab/audio.py; transcript normalisation is local and unit-tested.
+  last_checked: 2026-12-16
+  local_benchmark: null
+
+- id: clip-zero-shot
+  task: [grid, click]
+  source: https://github.com/openai/CLIP
+  kind: model
+  runtime: transformers + torch
+  license_code: MIT
+  license_weights: MIT (per repository)
+  claimed_accuracy: "58% per tile challenge in grid research (paper, see clip-owlv2-grid-research)"
+  notes: Adapter in src/captcha_lab/grid.py; caller supplies and vets the model id.
+  last_checked: 2026-12-16
+  local_benchmark: null
+
+- id: owlv2
+  task: [grid, click]
+  source: https://huggingface.co/google/owlv2-base-patch16-ensemble
+  kind: model
+  runtime: transformers + torch
+  license_code: null
+  license_weights: check model card before use
+  claimed_accuracy: "43.5% per grid challenge in grid research (paper)"
+  notes: Open-vocabulary detector reference for grid/click; not bundled.
+  last_checked: 2026-12-16
+  local_benchmark: null
+
+- id: yolo-detector-training
+  task: [click, grid, slider]
+  source: https://github.com/ultralytics/ultralytics
+  kind: training-framework
+  runtime: torch
+  license_code: AGPL-3.0 (verify current terms before commercial use)
+  license_weights: per checkpoint
+  claimed_accuracy: null
+  notes: Detector training reference; this repo only ships YOLO label/dataset conversion helpers.
+  last_checked: 2026-12-16
+  local_benchmark: null

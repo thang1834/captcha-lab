@@ -15,7 +15,12 @@ from typing import Any
 import numpy as np
 from PIL import Image, ImageDraw
 
+from .audio import normalize_transcript
+from .click import locate_click_sequence
+from .grid import select_tiles
+from .math_expert import solve_math_text
 from .rotate import estimate_rotation
+from .router_classifier import RouterClassifier
 from .slider import locate_piece
 
 
@@ -58,6 +63,56 @@ def make_rotate_case(rng: random.Random) -> tuple[Image.Image, Image.Image, floa
     return reference, rotated, angle
 
 
+def make_click_case(
+    rng: random.Random, targets: int = 3
+) -> tuple[Image.Image, list[Image.Image], list[tuple[int, int]]]:
+    """Background with distinct icon patches; templates are their crops."""
+    background = _random_background(rng, 360, 240)
+    draw = ImageDraw.Draw(background)
+    templates: list[Image.Image] = []
+    centres: list[tuple[int, int]] = []
+    positions = [(40, 40), (160, 120), (280, 50), (90, 170), (300, 170)]
+    rng.shuffle(positions)
+    size = 36
+    for x, y in positions[:targets]:
+        color = tuple(rng.randint(0, 255) for _ in range(3))
+        draw.rectangle([x, y, x + size, y + size], fill=color, outline=(0, 0, 0), width=3)
+        draw.ellipse([x + 8, y + 8, x + size - 8, y + size - 8], fill=(255, 255, 255))
+        templates.append(background.crop((x, y, x + size + 1, y + size + 1)))
+        centres.append((x + size // 2, y + size // 2))
+    return background, templates, centres
+
+
+def make_router_case(rng: random.Random, label: str) -> Image.Image:
+    """One synthetic image per router class (distinct layout by construction)."""
+    if label == "text":
+        image = Image.new("RGB", (220, 56), (245, 245, 245))
+        draw = ImageDraw.Draw(image)
+        x = 12
+        for _ in range(5):
+            draw.rectangle([x, rng.randint(10, 18), x + 16, rng.randint(36, 46)], fill=(20, 20, 20))
+            x += 38
+        return image
+    if label == "grid":
+        image = Image.new("RGB", (180, 180), (255, 255, 255))
+        draw = ImageDraw.Draw(image)
+        for row in range(3):
+            for col in range(3):
+                color = tuple(rng.randint(60, 220) for _ in range(3))
+                draw.rectangle(
+                    [col * 60 + 2, row * 60 + 2, col * 60 + 58, row * 60 + 58], fill=color
+                )
+        return image
+    if label == "slider":
+        return _random_background(rng, 320, 180)
+    if label == "rotate":
+        image = _random_background(rng, 200, 200)
+        draw = ImageDraw.Draw(image)
+        draw.ellipse([25, 25, 175, 175], outline=(255, 255, 255), width=6)
+        return image
+    raise ValueError(f"unknown router label: {label}")
+
+
 def _angle_error(a: float, b: float) -> float:
     return abs((a - b + 180) % 360 - 180)
 
@@ -91,11 +146,76 @@ def run_synthetic_benchmark(cases: int = 30, seed: int = 42) -> dict[str, Any]:
             "mean_latency_ms": round(statistics.mean(latency), 2),
         }
 
+    click_errors: list[float] = []
+    click_latency: list[float] = []
+    for _ in range(cases):
+        background, templates, centres = make_click_case(rng)
+        result = locate_click_sequence(background, templates)
+        points = result.answer["points"]
+        click_errors.append(
+            max(
+                abs(p["x"] - tx) + abs(p["y"] - ty)
+                for p, (tx, ty) in zip(points, centres, strict=True)
+            )
+        )
+        click_latency.append(result.latency_ms or 0.0)
+
+    math_correct = 0
+    for _ in range(cases):
+        a, b = rng.randint(2, 99), rng.randint(2, 99)
+        op, expected = rng.choice(
+            [("+", a + b), ("-", a - b), ("x", a * b)]
+        )
+        result = solve_math_text(f"{a} {op} {b} = ?")
+        math_correct += int(result.answer == expected)
+
+    digit_words = ["khong", "mot", "hai", "ba", "bon", "nam", "sau", "bay", "tam", "chin"]
+    audio_correct = 0
+    for _ in range(cases):
+        digits = [rng.randint(0, 9) for _ in range(5)]
+        transcript = " ".join(digit_words[d] for d in digits)
+        audio_correct += int(
+            normalize_transcript(transcript) == "".join(str(d) for d in digits)
+        )
+
+    labels = ["text", "grid", "slider", "rotate"]
+    train_rng = random.Random(seed + 1)
+    classifier = RouterClassifier.train(
+        [(make_router_case(train_rng, label), label) for label in labels for _ in range(12)]
+    )
+    router_correct = 0
+    router_cases = 0
+    for label in labels:
+        for _ in range(max(2, cases // 3)):
+            decision = classifier.predict(make_router_case(rng, label))
+            router_correct += int(decision.task == label)
+            router_cases += 1
+
+    grid_correct = 0
+    for _ in range(cases):
+        truth = sorted(rng.sample(range(9), rng.randint(1, 4)))
+        scores = [rng.uniform(0.75, 0.99) if i in truth else rng.uniform(0.01, 0.4) for i in range(9)]
+        selected, _confidence = select_tiles(scores)
+        grid_correct += int(selected == truth)
+
     return {
         "seed": seed,
         "generated_at_unix": int(time.time()),
         "slider": summary(slider_errors, slider_latency, tolerance=2),  # pixels (Manhattan)
         "rotate": summary(rotate_errors, rotate_latency, tolerance=3),  # degrees
+        "click": summary(click_errors, click_latency, tolerance=2),
+        "math": {"cases": cases, "exact_match_rate": math_correct / cases},
+        "audio_normalize": {"cases": cases, "exact_match_rate": audio_correct / cases},
+        "router_classifier": {
+            "cases": router_cases,
+            "accuracy": router_correct / router_cases,
+            "note": "synthetic layouts, distinct by construction",
+        },
+        "grid_selection_logic": {
+            "cases": cases,
+            "exact_match_rate": grid_correct / cases,
+            "note": "score-to-selection logic only, not vision accuracy",
+        },
     }
 
 

@@ -6,7 +6,11 @@ import argparse
 import json
 import sys
 
+from .audio import normalize_transcript, transcribe_audio
 from .benchmark import run_synthetic_benchmark
+from .click import locate_click_sequence
+from .grid import grid_with_clip
+from .math_expert import solve_math_image, solve_math_text
 from .rotate import estimate_rotation
 from .router import route
 from .slider import locate_piece
@@ -38,7 +42,31 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--audio", action="store_true", help="the input is audio")
     p.add_argument("--prompt", help="the challenge prompt text, if any")
 
-    p = sub.add_parser("benchmark", help="run the synthetic slider+rotate benchmark")
+    p = sub.add_parser("click", help="locate target templates in order")
+    p.add_argument("background")
+    p.add_argument("templates", nargs="+")
+    p.add_argument("--edges", action="store_true")
+
+    p = sub.add_parser("math", help="solve an arithmetic expression from text or image")
+    p.add_argument("input", help="expression text, or image path with --image")
+    p.add_argument("--image", action="store_true")
+    p.add_argument("--engine", choices=["ddddocr", "trocr"], default="ddddocr")
+    p.add_argument("--model-id")
+
+    p = sub.add_parser("audio", help="transcribe an audio file (faster-whisper) or normalise a transcript")
+    p.add_argument("input", help="audio path, or transcript text with --transcript")
+    p.add_argument("--transcript", action="store_true")
+    p.add_argument("--model-id", default="small")
+    p.add_argument("--language")
+
+    p = sub.add_parser("grid", help="select grid tiles matching a prompt with CLIP")
+    p.add_argument("image")
+    p.add_argument("prompt")
+    p.add_argument("--model-id", required=True, help="Hugging Face CLIP model id you vetted")
+    p.add_argument("--rows", type=int, default=3)
+    p.add_argument("--cols", type=int, default=3)
+
+    p = sub.add_parser("benchmark", help="run the synthetic benchmark (all experts)")
     p.add_argument("--cases", type=int, default=30)
     p.add_argument("--seed", type=int, default=42)
 
@@ -78,6 +106,26 @@ def main(argv: list[str] | None = None) -> int:
                 indent=2,
             )
         )
+    elif args.command == "click":
+        result = locate_click_sequence(args.background, args.templates, use_edges=args.edges)
+        print(json.dumps(result.to_dict(), ensure_ascii=False, indent=2))
+    elif args.command == "math":
+        if args.image:
+            result = solve_math_image(args.input, engine=args.engine, model_id=args.model_id)
+        else:
+            result = solve_math_text(args.input)
+        print(json.dumps(result.to_dict(), ensure_ascii=False, indent=2))
+    elif args.command == "audio":
+        if args.transcript:
+            print(json.dumps({"task": "audio", "answer": normalize_transcript(args.input)}, indent=2))
+        else:
+            result = transcribe_audio(args.input, model_id=args.model_id, language=args.language)
+            print(json.dumps(result.to_dict(), ensure_ascii=False, indent=2))
+    elif args.command == "grid":
+        result = grid_with_clip(
+            args.image, args.prompt, model_id=args.model_id, rows=args.rows, cols=args.cols
+        )
+        print(json.dumps(result.to_dict(), ensure_ascii=False, indent=2))
     elif args.command == "benchmark":
         print(json.dumps(run_synthetic_benchmark(args.cases, args.seed), indent=2))
     return 0

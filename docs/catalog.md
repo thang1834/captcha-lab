@@ -7,12 +7,12 @@ dữ liệu bạn có quyền sử dụng.
 | Họ captcha | Người dùng làm gì | Expert trong repo | Hướng model/công cụ tham khảo | Trạng thái |
 |---|---|---|---|---|
 | Text méo (chữ/số/chữ Hán) | Gõ chuỗi trong ảnh | `text` | ddddocr (ONNX), CRNN-CTC tự train, TrOCR fine-tune, PaddleOCR/EasyOCR baseline | MVP: adapter ddddocr + TrOCR |
-| Toán/logic | Trả lời phép tính/câu hỏi | `math` (roadmap) | OCR đọc biểu thức + parser; VLM/LLM cho suy luận | Roadmap |
+| Toán/logic | Trả lời phép tính/câu hỏi | `math` | OCR đọc biểu thức + parser; VLM/LLM cho suy luận | Đã có: parser AST + OCR adapter |
 | Slider / kéo mảnh ghép | Kéo mảnh vào khe | `slider` | Template matching (NCC), edge matching, detector tìm khe (YOLO/segmentation) | MVP: NCC NumPy |
 | Xoay ảnh | Xoay về đúng chiều | `rotate` | Tương quan cực (polar correlation) khi có ảnh tham chiếu; RotNet/CNN khi không có | MVP: polar correlation |
-| Click icon/ký tự theo thứ tự | Nhấn các điểm theo yêu cầu | `click` (roadmap) | Detector + OCR/classifier + matching (siamese/CLIP) + sắp xếp tọa độ | Roadmap |
-| Chọn ô ảnh 3×3 / 4×4 | Chọn mọi ô chứa vật thể | `grid` (roadmap) | YOLO, CLIP, OWLv2, VLM | Roadmap |
-| Audio | Nghe và gõ lại | `audio` (roadmap) | ASR Whisper/faster-whisper + chuẩn hóa | Roadmap |
+| Click icon/ký tự theo thứ tự | Nhấn các điểm theo yêu cầu | `click` | Detector + OCR/classifier + matching (siamese/CLIP) + sắp xếp tọa độ | Đã có: template sequence; detector tự train cho icon lạ |
+| Chọn ô ảnh 3×3 / 4×4 | Chọn mọi ô chứa vật thể | `grid` | YOLO, CLIP, OWLv2, VLM | Đã có: chia ô + chọn ô + adapter CLIP |
+| Audio | Nghe và gõ lại | `audio` | ASR Whisper/faster-whisper + chuẩn hóa | Đã có: adapter faster-whisper + chuẩn hóa |
 | Checkbox / invisible / managed | Không làm gì, hoặc tick một ô | — | Không có ảnh để giải: hệ thống chấm điểm phiên/trình duyệt/hành vi | Ngoài phạm vi bypass; dùng test key/allowlist chính thức cho hệ thống của mình |
 | Proof-of-work / honeypot | Không làm gì | — | Bài toán tính toán / bẫy form | Ngoài phạm vi |
 

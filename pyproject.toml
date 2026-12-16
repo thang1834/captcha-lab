@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "captcha-lab"
-version = "0.1.0"
+version = "0.3.0"
 description = "Router + experts + synthetic benchmark for captcha research and authorised testing"
 readme = "README.md"
 license = { text = "MIT" }
@@ -17,10 +17,15 @@ dependencies = [
 [project.optional-dependencies]
 ddddocr = ["ddddocr>=1.5"]
 trocr = ["transformers>=4.40", "torch"]
+audio = ["faster-whisper>=1.0"]
+grid = ["transformers>=4.40", "torch"]
+train = ["torch"]
+api = ["fastapi>=0.110", "uvicorn>=0.29", "python-multipart>=0.0.9"]
 dev = ["pytest>=8.0"]
 
 [project.scripts]
 captcha-lab = "captcha_lab.cli:main"
+captcha-lab-api = "captcha_lab.api:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]
