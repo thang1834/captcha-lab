@@ -101,23 +101,23 @@ with gr.Blocks(title="captcha-lab") as demo:
         bg = gr.Image(type="pil", label="Ảnh nền")
         piece = gr.Image(type="pil", label="Mảnh ghép")
         edges = gr.Checkbox(label="Match theo cạnh (edges)")
-        out = gr.Code(label="Kết quả JSON", language="json")
+        out = gr.Textbox(label="Kết quả JSON", lines=12)
         gr.Button("Định vị mảnh ghép").click(slider_fn, [bg, piece, edges], out)
     with gr.Tab("Rotate"):
         ref = gr.Image(type="pil", label="Ảnh tham chiếu")
         rot = gr.Image(type="pil", label="Ảnh đã xoay")
-        out = gr.Code(label="Kết quả JSON", language="json")
+        out = gr.Textbox(label="Kết quả JSON", lines=12)
         gr.Button("Ước lượng góc").click(rotate_fn, [ref, rot], out)
     with gr.Tab("Click"):
         bg = gr.Image(type="pil", label="Ảnh nền")
         templates = gr.File(
             label="Template icon theo thứ tự click", file_count="multiple", type="filepath"
         )
-        out = gr.Code(label="Kết quả JSON", language="json")
+        out = gr.Textbox(label="Kết quả JSON", lines=12)
         gr.Button("Định vị dãy click").click(click_fn, [bg, templates], out)
     with gr.Tab("Math"):
         expr = gr.Textbox(label="Biểu thức, ví dụ: 26 + 7 = ?")
-        out = gr.Code(label="Kết quả JSON", language="json")
+        out = gr.Textbox(label="Kết quả JSON", lines=12)
         gr.Button("Giải").click(math_fn, expr, out)
     with gr.Tab("Text (TrOCR, ZeroGPU)"):
         img = gr.Image(type="pil", label="Ảnh captcha text")
@@ -125,12 +125,12 @@ with gr.Blocks(title="captcha-lab") as demo:
             label="TrOCR model id (bạn tự kiểm tra license)",
             placeholder="microsoft/trocr-small-printed",
         )
-        out = gr.Code(label="Kết quả JSON", language="json")
+        out = gr.Textbox(label="Kết quả JSON", lines=12)
         gr.Button("Đọc bằng TrOCR (dùng quota GPU)").click(trocr_fn, [img, model_id], out)
     with gr.Tab("Benchmark synthetic"):
         cases = gr.Slider(5, 50, value=10, step=5, label="Số case/expert")
         seed = gr.Number(value=42, label="Seed", precision=0)
-        out = gr.Code(label="Báo cáo JSON", language="json")
+        out = gr.Textbox(label="Báo cáo JSON", lines=16)
         gr.Button("Chạy benchmark").click(benchmark_fn, [cases, seed], out)
 
 
