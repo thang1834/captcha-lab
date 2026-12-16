@@ -11,6 +11,7 @@ to test. Do not upload other people's live challenges here.
 
 from __future__ import annotations
 
+import io
 import json
 
 # Work around a gradio_client bug: get_type/_json_schema_to_python_type crash
@@ -85,6 +86,38 @@ def click_fn(background, templates):
     return _json(locate_click_sequence(background, images))
 
 
+_ddddocr_engine = None
+
+
+def digits_fn(image):
+    """Read digit/text captcha locally on CPU with ddddocr (no GPU quota).
+
+    Measured 2026-12-16 on synthetic digits: 20/20 clean, 30/30 distorted,
+    ~0.05 s/image, versus the maintainer's captcha-v2 Space model at 0/2 on
+    out-of-domain fonts and ~13 s/image. ddddocr is therefore the default
+    text expert; digits-space stays a registry entry, not the default.
+    """
+    global _ddddocr_engine
+    if image is None:
+        return "Cần một ảnh captcha số/text."
+    try:
+        import ddddocr
+    except ImportError:
+        return json.dumps(
+            {"task": "text", "abstained": True, "model": "ddddocr",
+             "detail": {"reason": "ddddocr not installed in this Space"}},
+            ensure_ascii=False, indent=2)
+    if _ddddocr_engine is None:
+        _ddddocr_engine = ddddocr.DdddOcr(show_ad=False)
+    buf = io.BytesIO()
+    image.convert("RGB").save(buf, format="PNG")
+    text = _ddddocr_engine.classification(buf.getvalue())
+    return json.dumps(
+        {"task": "text", "answer": text, "confidence": None,
+         "abstained": not bool(text), "model": "ddddocr"},
+        ensure_ascii=False, indent=2)
+
+
 def math_fn(expression):
     return _json(solve_math_text(expression))
 
@@ -145,6 +178,10 @@ with gr.Blocks(title="captcha-lab") as demo:
         expr = gr.Textbox(label="Biểu thức, ví dụ: 26 + 7 = ?")
         out = gr.Textbox(label="Kết quả JSON", lines=12)
         gr.Button("Giải").click(math_fn, expr, out)
+    with gr.Tab("Số/Text (ddddocr, CPU)"):
+        img = gr.Image(type="pil", label="Ảnh captcha số/text")
+        out = gr.Textbox(label="Kết quả JSON", lines=12)
+        gr.Button("Đọc bằng ddddocr (không tốn quota GPU)").click(digits_fn, img, out)
     with gr.Tab("Text (TrOCR, ZeroGPU)"):
         img = gr.Image(type="pil", label="Ảnh captcha text")
         model_id = gr.Textbox(

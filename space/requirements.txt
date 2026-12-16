@@ -6,3 +6,4 @@ numpy>=1.26
 Pillow>=10.0
 transformers>=4.40
 captcha-lab @ git+https://github.com/thang1834/captcha-lab.git@60133b93a7104df82061c0a737ac52e2c32387e6
+ddddocr>=1.4

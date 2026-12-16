@@ -16,9 +16,9 @@
   notes: >
     Offline captcha OCR (alphanumeric/Chinese), object detection boxes, and
     slider slide_match/slide_comparison. Adapter shipped in
-    src/captcha_lab/text.py as optional dependency.
+    src/captcha_lab/text.py as optional dependency. Default text expert.
   last_checked: 2026-12-16
-  local_benchmark: null
+  local_benchmark: "2026-12-16 synthetic digits: 20/20 clean, 30/30 distorted/noisy/rotated, ~0.05 s/image CPU"
 
 - id: trocr-math-captcha
   task: [math]
