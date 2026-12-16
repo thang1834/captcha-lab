@@ -1,0 +1,6 @@
+gradio>=4.0
+spaces
+numpy>=1.26
+Pillow>=10.0
+transformers>=4.40
+captcha-lab @ git+https://github.com/thang1834/captcha-lab.git

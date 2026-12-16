@@ -58,6 +58,13 @@ Endpoints: `GET /health`, `POST /route`, `POST /math`, `POST /slider`,
 `POST /rotate`, `POST /click`, `GET /benchmark`. Chỉ bind trong mạng của
 bạn; đây không phải dịch vụ giải captcha công cộng.
 
+## Hugging Face ZeroGPU Space (test free)
+
+Thư mục `space/` chứa bản Gradio Space chạy trên ZeroGPU của Hugging Face:
+upload 3 file `app.py`, `requirements.txt`, `README.md` lên root của một
+Gradio Space chọn hardware ZeroGPU. Các tab CPU không tốn quota GPU, chỉ tab
+TrOCR xin lát GPU. Hướng dẫn và lưu ý quota ở `space/README.md`.
+
 ## Router classifier + training
 
 ```python
