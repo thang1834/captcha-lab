@@ -13,6 +13,32 @@ from __future__ import annotations
 
 import json
 
+# Work around a gradio_client bug: get_type/_json_schema_to_python_type crash
+# with "argument of type 'bool' is not iterable" when a component schema has a
+# boolean additionalProperties, which breaks the /info endpoint and makes the
+# frontend report "No API found". Treat boolean schemas as Any. Must run
+# before importing gradio.
+try:
+    import gradio_client.utils as _gc_utils
+
+    _orig_get_type = _gc_utils.get_type
+    _orig_json_schema_to_python_type = _gc_utils._json_schema_to_python_type
+
+    def _safe_get_type(schema):
+        if not isinstance(schema, dict):
+            return "Any"
+        return _orig_get_type(schema)
+
+    def _safe_json_schema_to_python_type(schema, defs=None):
+        if not isinstance(schema, dict):
+            return "Any"
+        return _orig_json_schema_to_python_type(schema, defs)
+
+    _gc_utils.get_type = _safe_get_type
+    _gc_utils._json_schema_to_python_type = _safe_json_schema_to_python_type
+except Exception:
+    pass
+
 import gradio as gr
 from PIL import Image
 
