@@ -1,0 +1,14 @@
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+dist/
+build/
+*.egg-info/
+# Model weights and datasets are referenced via registry/models.yaml,
+# never committed (license + size).
+*.onnx
+*.pt
+*.pth
+*.safetensors
+data/

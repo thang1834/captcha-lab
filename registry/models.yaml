@@ -1,0 +1,117 @@
+# Model / dataset registry.
+# Rules: record source, license (code, weights, data separately when they
+# differ), claimed accuracy WITH its dataset, and the date last checked.
+# Never commit weights or datasets into this repo; reference them here.
+# claimed_accuracy is the publisher's number, not ours, until benchmarked
+# locally (then fill local_benchmark).
+
+- id: ddddocr
+  task: [text, click-detection, slider]
+  source: https://github.com/sml2h3/ddddocr
+  kind: library-with-weights
+  runtime: onnxruntime, CPU
+  license_code: MIT
+  license_weights: MIT (per repository)
+  claimed_accuracy: null
+  notes: >
+    Offline captcha OCR (alphanumeric/Chinese), object detection boxes, and
+    slider slide_match/slide_comparison. Adapter shipped in
+    src/captcha_lab/text.py as optional dependency.
+  last_checked: 2026-12-16
+  local_benchmark: null
+
+- id: trocr-math-captcha
+  task: [math]
+  source: https://huggingface.co/arkhabbazan/ocr-math-captcha
+  kind: model
+  runtime: transformers + torch
+  license_code: null
+  license_weights: check model card before use
+  claimed_accuracy: null
+  notes: TrOCR (microsoft/trocr-base-printed) fine-tuned for short math expressions; synthetic training data.
+  last_checked: 2026-12-16
+  local_benchmark: null
+
+- id: trocr-digits-captcha
+  task: [text]
+  source: https://huggingface.co/arkhabbazan/ocr-digits-captcha
+  kind: model
+  runtime: transformers + torch
+  license_code: null
+  license_weights: check model card before use
+  claimed_accuracy: "99.93% exact match on synthetic validation (publisher)"
+  notes: 4-5 digit captchas; publisher states real-world accuracy was not measured on a held-out real set.
+  last_checked: 2026-12-16
+  local_benchmark: null
+
+- id: ocr-captcha-router
+  task: [router, text, math]
+  source: https://huggingface.co/arkhabbazan/ocr-captcha-router
+  kind: model
+  runtime: transformers + torch
+  license_code: null
+  license_weights: check model card before use
+  claimed_accuracy: null
+  notes: ConvNeXt-tiny router (digits vs math) dispatching to two TrOCR experts; reference architecture for this repo's router.
+  last_checked: 2026-12-16
+  local_benchmark: null
+
+- id: rotate-captcha-crack
+  task: [rotate]
+  source: https://github.com/lumina37/rotate-captcha-crack
+  kind: library-with-weights
+  runtime: pytorch
+  license_code: check repository before use
+  license_weights: check release before use
+  claimed_accuracy: "7.18 degrees mean error, cross-domain (publisher)"
+  notes: RotNet-style CNN angle prediction when no reference image exists.
+  last_checked: 2026-12-16
+  local_benchmark: null
+
+- id: puzzle-captcha-solver
+  task: [slider]
+  source: https://github.com/vsmutok/PuzzleCaptchaSolver
+  kind: library
+  runtime: opencv
+  license_code: MIT
+  license_weights: n/a
+  claimed_accuracy: null
+  notes: OpenCV template matching for jigsaw/slider gap localisation; reference implementation.
+  last_checked: 2026-12-16
+  local_benchmark: null
+
+- id: clip-owlv2-grid-research
+  task: [grid]
+  source: https://arxiv.org/html/2609.18518
+  kind: research
+  runtime: local open models
+  license_code: n/a
+  license_weights: per model
+  claimed_accuracy: "CLIP 58% per tile challenge, OWLv2 43.5% per grid challenge (paper)"
+  notes: Zero-shot grid selection research; per-challenge accuracy is far from reliable, hence roadmap-only.
+  last_checked: 2026-12-16
+  local_benchmark: null
+
+- id: snapptaxi-login-captcha
+  task: [text]
+  source: https://www.kaggle.com/datasets/mohammadtaghikarimi/snapptaxi-login-captcha
+  kind: dataset
+  runtime: n/a
+  license_code: n/a
+  license_weights: "GPL-3.0 (per dataset page); verify before training/redistribution"
+  claimed_accuracy: null
+  notes: 11,417 synthetic 5-digit captcha images for CRNN training/benchmarking.
+  last_checked: 2026-12-16
+  local_benchmark: null
+
+- id: whisper-asr
+  task: [audio]
+  source: https://github.com/openai/whisper
+  kind: model
+  runtime: torch / faster-whisper (CTranslate2)
+  license_code: MIT
+  license_weights: MIT
+  claimed_accuracy: null
+  notes: General ASR; audio captcha is a transcription task plus digit/letter normalisation.
+  last_checked: 2026-12-16
+  local_benchmark: null
