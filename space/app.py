@@ -36,40 +36,40 @@ except ImportError:  # local run without the ZeroGPU runtime
         return decorator
 
 
-def _json(result) -> str:
+def _json(result):
     return json.dumps(result.to_dict(), ensure_ascii=False, indent=2)
 
 
-def slider_fn(background: Image.Image, piece: Image.Image, edges: bool) -> str:
+def slider_fn(background, piece, edges):
     if background is None or piece is None:
         return "Cần cả ảnh nền và mảnh ghép."
     return _json(locate_piece(background, piece, use_edges=edges))
 
 
-def rotate_fn(reference: Image.Image, rotated: Image.Image) -> str:
+def rotate_fn(reference, rotated):
     if reference is None or rotated is None:
         return "Cần cả ảnh tham chiếu và ảnh đã xoay."
     return _json(estimate_rotation(reference, rotated))
 
 
-def click_fn(background: Image.Image, templates: list) -> str:
+def click_fn(background, templates):
     if background is None or not templates:
         return "Cần ảnh nền và ít nhất một template icon theo thứ tự."
     images = [Image.open(path) for path in templates]
     return _json(locate_click_sequence(background, images))
 
 
-def math_fn(expression: str) -> str:
+def math_fn(expression):
     return _json(solve_math_text(expression))
 
 
-def benchmark_fn(cases: float, seed: float) -> str:
+def benchmark_fn(cases, seed):
     report = run_synthetic_benchmark(cases=int(cases), seed=int(seed))
     return json.dumps(report, ensure_ascii=False, indent=2)
 
 
 @gpu(duration=120)
-def trocr_fn(image: Image.Image, model_id: str) -> str:
+def trocr_fn(image, model_id):
     """TrOCR on the ZeroGPU slice; model_id is supplied and vetted by you."""
     if image is None:
         return "Cần một ảnh captcha text."
