@@ -93,9 +93,7 @@ def digits_fn(image):
     """Read digit/text captcha locally on CPU with ddddocr (no GPU quota).
 
     Measured 2026-12-16 on synthetic digits: 20/20 clean, 30/30 distorted,
-    ~0.05 s/image, versus the maintainer's captcha-v2 Space model at 0/2 on
-    out-of-domain fonts and ~13 s/image. ddddocr is therefore the default
-    text expert; digits-space stays a registry entry, not the default.
+    ~0.05 s/image. ddddocr is the default text expert.
     """
     global _ddddocr_engine
     if image is None:

@@ -14,7 +14,7 @@ from .math_expert import solve_math_image, solve_math_text
 from .rotate import estimate_rotation
 from .router import route
 from .slider import locate_piece
-from .text import read_digits_space, read_text_ddddocr, read_text_trocr
+from .text import read_text_ddddocr, read_text_trocr
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -32,7 +32,7 @@ def main(argv: list[str] | None = None) -> int:
 
     p = sub.add_parser("text", help="read a text captcha image with an optional OCR engine")
     p.add_argument("image")
-    p.add_argument("--engine", choices=["ddddocr", "trocr", "digits-space"], default="ddddocr")
+    p.add_argument("--engine", choices=["ddddocr", "trocr"], default="ddddocr")
     p.add_argument("--model-id", help="Hugging Face model id (required for --engine trocr)")
 
     p = sub.add_parser("route", help="ask the router which expert fits an input")
@@ -83,8 +83,6 @@ def main(argv: list[str] | None = None) -> int:
             if not args.model_id:
                 parser.error("--model-id is required for --engine trocr")
             result = read_text_trocr(args.image, model_id=args.model_id)
-        elif args.engine == "digits-space":
-            result = read_digits_space(args.image)
         else:
             result = read_text_ddddocr(args.image)
         print(json.dumps(result.to_dict(), ensure_ascii=False, indent=2))

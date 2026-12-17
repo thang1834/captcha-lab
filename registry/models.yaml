@@ -164,14 +164,3 @@
   last_checked: 2026-12-16
   local_benchmark: null
 
-- id: thangnd163063-captcha-v2
-  task: [text]
-  source: https://huggingface.co/spaces/Thangnd163063/captcha-v2
-  kind: model
-  runtime: TensorFlow/Keras CRNN-CTC (captcha_model.h5, 1.84 MB) behind Flask POST /predict on a free CPU Space
-  license_code: maintainer's own Space; no license stated in README
-  license_weights: maintainer's own weights
-  claimed_accuracy: null
-  notes: Digits only (vocabulary 0-9), max length 5, server resizes input to 160x60 grayscale. Adapter read_digits_space; ~13 s/request observed 2026-12-16, clean synthetic DejaVu digits mostly misread (trained on a specific style).
-  last_checked: 2026-12-16
-  local_benchmark: null
