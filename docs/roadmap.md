@@ -35,6 +35,14 @@
 - Báo cáo benchmark: `docs/benchmark-report.md`.
 - CI GitHub Actions chạy pytest (Python 3.10 + 3.12) và benchmark smoke test.
 
+## Cập nhật 2026-12-16/17
+
+- Space ZeroGPU đã live (Thangnd163063/captcha-lab, 7 tab gồm tab
+  số/text ddddocr chạy CPU), smoke test Math + ddddocr + Benchmark đạt.
+- ddddocr đo trên synthetic digits 20/20 sạch, 30/30 méo, ~0,05 giây/ảnh
+  và là expert text/số mặc định. Adapter model số riêng của maintainer
+  đã gỡ khỏi lab theo quyết định 2026-12-17.
+
 ## Việc còn lại phụ thuộc dữ liệu/máy của bạn
 
 - Đo OCR/ASR/CLIP/CRNN trên dữ liệu thật bạn có quyền dùng, ghi
