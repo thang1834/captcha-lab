@@ -4,6 +4,16 @@
 
 - Removed the maintainer's numeric-captcha Space adapter and registry entry;
   ddddocr is the default digit/text expert.
+- Docs/board bookkeeping (2026-12-18): added the LMS-lite docs set
+  (`docs/01-product.md` … `docs/06-planning.md`, `docs/adr/`,
+  `docs/issue-catalog.md`, `docs/workflow.md`, `DESIGN.md`), opened phase
+  issues #1–#3 and created Project board #17
+  (https://github.com/users/thang1834/projects/17). Board status sync for
+  #1–#3 is still pending (needs browser) — not yet synced.
+- Bookkeeping catch-up (2026-12-20): status comments on issues #1–#3
+  against the real 0.1.0–0.3.0 state; synced `docs/issue-catalog.md` and
+  `docs/06-planning.md` with the actual issue numbers/titles. No code
+  change, no release, no deploy.
 
 ## 0.3.0 — 2026-12-16
 
